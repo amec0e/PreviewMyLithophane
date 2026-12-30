@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>PreviewMyLithophane</title>
-<meta name="claude:search" content="PreviewMyLithophane is a photo cropper for lithophanes. Choose a photo, start with an empty box, see all of it see-through around a light box frame with the proportions of a backlit 3D printed lithophane, drag and zoom until the bright part looks right (it snaps to fill the frame), then save the cropped picture to send to whoever is printing it. Always dark: deep petrol background, charcoal frame and coral button. Also: litho preview, lithophane crop tool, light box photo frame.">
+<meta name="claude:search" content="PreviewMyLithophane is a photo cropper for lithophanes. Choose a photo, start with an empty box, see all of it see-through around a light box frame with the proportions of a backlit 3D printed lithophane, drag and zoom until the bright part looks right (it snaps to fill the frame), then save the cropped colour picture to send to whoever is printing it. Always dark: deep petrol background, charcoal frame and coral button. Also: litho preview, lithophane crop tool, light box photo frame.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a2329">
@@ -42,14 +42,14 @@ button:disabled{opacity:.5;cursor:default}
 #file{position:absolute;opacity:0;width:1px;height:1px}
 .zoom{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;font-weight:650}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--on)}
-#msg{margin:0;font-size:15px;color:var(--soft)}
+#msg,.note{margin:0;font-size:15px;color:var(--soft)}
 #msg.bad{color:#ff9f88;font-weight:600}
 .about{border-top:1.5px solid var(--line);padding-top:14px}.about h2{margin:0 0 4px;font-size:18px}.about p{margin:0;font-size:15px;color:var(--soft);max-width:65ch}
 dialog{border:0;border-radius:18px;padding:20px;width:min(560px,calc(100vw - 24px));color:var(--ink);background:#17262a;box-shadow:0 0 0 1px var(--line)}
 dialog::backdrop{background:#030b0de0}
 dialog h2{margin:0 0 4px;font-size:22px}dialog p{margin:0 0 14px;color:var(--soft)}
 dialog img{display:block;max-width:100%;max-height:55vh;margin:0 auto 16px;-webkit-touch-callout:default}
-dialog button{width:100%}
+dialog button{width:100%}.acts{display:grid;gap:10px}
 .over .frame{outline:4px dashed var(--hot);outline-offset:8px}
 @media(min-width:860px){
  main{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:100%}
@@ -87,6 +87,7 @@ dialog button{width:100%}
     <button id="col" aria-pressed="true" disabled>Colour</button><button id="bw" aria-pressed="false" disabled>Black and white</button>
     <button id="turn" disabled>Rotate photo</button><button id="centre" disabled>Start again</button>
   </div>
+  <p class="note">Black and white is only a preview. Your photo always saves in full colour.</p>
   <div class="about">
     <h2>What is this?</h2>
     <p>PreviewMyLithophane is a tool to preview your photo in a 140 × 104 mm lithophane box, then save a cropped image that’s ready to upload to a lithophane maker site.</p>
@@ -97,7 +98,7 @@ dialog button{width:100%}
   <h2 id="sh">Your cropped photo is ready</h2>
   <p>On a phone or tablet, press and hold the picture, then choose Save to Photos or Download image. On a computer, right-click it and choose Save image.</p>
   <img id="out" alt="Your cropped photo">
-  <button id="shut">Done</button>
+  <div class="acts"><button id="share" class="hot" hidden>Save or share</button><button id="shut">Close</button></div>
 </dialog>
 <script>
 {
@@ -106,14 +107,15 @@ dialog button{width:100%}
 // picture 140 x 104 mm, 144 x 108 mm with its margin, printed frame 162 x 126 mm.
 // That leaves 11 mm of frame on every side of the picture.
 const SIZE = {long: 140, short: 104}, EDGE = 11;
-const MAX_LONG = 4096;   // longest side of the saved file; keeps iPhone Safari within its canvas limit
-const MAX_ZOOM = 8;
-const MIN_DETAIL = 2.5;  // fewest photo pixels per printed mm that zooming in may reach
+const MIN_DETAIL = 5;    // photo pixels per printed mm that every crop must have, so prints never look soft
+// Saved files copy the photo's own pixels at full size. Only if the device can't make a picture that big
+// are these smaller limits tried, largest first (the last is what older iPhones and iPads allow).
+const MAX_PIXELS = [Infinity, 8192 * 8192, 25e6, 4096 * 4096];
 
 const $ = id => document.getElementById(id);
 const view = $('view'), ctx = view.getContext('2d'), ghost = $('ghost'), gtx = ghost.getContext('2d'), stage = $('stage');
 let portrait = false, bw = false;
-let full = null, small = null, name = '', mine = false;   // full-size picture, and a light copy for smooth dragging
+let full = null, small = null, name = '', mine = false, wide = false, lossless = false;   // full-size picture, and a light copy for smooth dragging
 let rot = 0, zoom = 1, x = 0, y = 0;                       // x, y: picture centre from frame centre, in frame widths
 let loadId = 0;
 
@@ -130,14 +132,19 @@ function fit(iw, ih) {
 function maxZoom() {
   const f = mm(), z = zoom; zoom = 1;
   const across = 1 / fit(full.width, full.height).s; zoom = z;
-  return Math.min(MAX_ZOOM, Math.max(1, across / (f.w * MIN_DETAIL)));
+  return Math.max(1, across / (f.w * MIN_DETAIL));
 }
+// Does the photo have enough pixels to print well in this shape, fully zoomed out?
+function bigEnough(w, h) {
+  const [a, b] = rot % 2 ? [full.height, full.width] : [full.width, full.height];
+  return a >= w * MIN_DETAIL && b >= h * MIN_DETAIL;
+}
+const printable = () => { const f = mm(); return bigEnough(f.w, f.h); };
 function clamp() {
   zoom = Math.min(maxZoom(), Math.max(1, zoom));
   const p = fit(full.width, full.height), mx = Math.max(0, (p.rw - 1) / 2), my = Math.max(0, (p.rh - p.ar) / 2);
   x = Math.min(mx, Math.max(-mx, x)); y = Math.min(my, Math.max(-my, y));
 }
-// The preview and the saved file both come from this one function, so they always match.
 function paint(c, W, H, pic) {
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.fillStyle = '#101b1e'; c.fillRect(0, 0, W, H);   // only ever seen while a photo is pulled out of place
@@ -198,9 +205,11 @@ function say(t, bad) { $('msg').textContent = t; $('msg').classList.toggle('bad'
 function cropPixels() { return 1 / fit(full.width, full.height).s; }   // photo pixels across the frame
 function quality() {
   if (!mine) return;
-  const across = Math.round(cropPixels()), f = mm();
-  if (across / f.w < 5) say('This crop is only ' + across + ' pixels wide, so the print may look soft. Zoom out or use a larger photo.', true);
-  else say('Your photo stays on your device. Nothing is uploaded.');
+  const f = mm(), good = printable();
+  $('save').disabled = !good;
+  if (good) say('Your photo stays on your device. Nothing is uploaded.');
+  else if (bigEnough(f.h, f.w)) say(`This photo is too small to print well in ${portrait ? 'portrait' : 'landscape'}. Switch to ${portrait ? 'landscape' : 'portrait'}, or choose a larger photo.`, true);
+  else say('This photo is too small to print well, so it can’t be saved. Please choose a larger one. The original from your camera is best, because photos sent through messaging apps are often shrunk.', true);
 }
 
 // ---- Moving and zooming ----------------------------------------------------
@@ -225,7 +234,8 @@ function settle(now) {
   const a = {x, y, zoom}; clamp(); const b = {x, y, zoom};
   slider(); quality();
   if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.zoom - b.zoom) < .002) { draw(); return; }
-  if (a.zoom < .97) say('Snapped back to fill the frame, so there are no gaps in the print.');
+  if (a.zoom > b.zoom * 1.03 && printable()) say('That’s as close as you can zoom and still get a sharp print.');
+  if (a.zoom < .97 && printable()) say('Snapped back to fill the frame, so there are no gaps in the print.');
   if (now || matchMedia('(prefers-reduced-motion:reduce)').matches) { draw(); return; }
   const t0 = performance.now(); ({x, y, zoom} = a);
   const step = t => {
@@ -290,17 +300,42 @@ function lightCopy(pic) {
   c.getContext('2d').drawImage(pic, 0, 0, c.width, c.height);
   return c;
 }
+// Newer phones record a wider range of colours (P3) than the web's usual sRGB, and saving those photos as sRGB
+// would dull the strongest colours. True when the file names a colour profile other than sRGB.
+async function isWide(file) {
+  const text = b => new TextDecoder('latin1').decode(b), wide16 = n => [...n].join('\0');
+  const names = (t, ...list) => list.some(n => t.includes(n) || t.includes(wide16(n)));
+  const judge = t => names(t, 'Display P3', 'DCI-P3', 'DCI(P3)', 'Adobe RGB', 'ProPhoto') || !names(t, 'sRGB');
+  try {
+    const buf = await file.slice(0, 1 << 20).arrayBuffer(), t = text(buf);
+    if (t.slice(1, 4) !== 'PNG') return /ICC_PROFILE|colrprof|colrrICC|ICCP/.test(t) ? judge(t) : t.includes('colrnclx\0\x0c');
+    // PNGs either name the colours by number (12 is P3) or hold a compressed profile
+    const v = new DataView(buf);
+    for (let p = 8; p + 12 < buf.byteLength;) {
+      const size = v.getUint32(p), type = t.slice(p + 4, p + 8), at = p + 8;
+      if (type === 'IDAT') return false;
+      if (type === 'cICP') return v.getUint8(at) === 12;
+      if (type === 'iCCP') {
+        const zip = new Blob([buf.slice(t.indexOf('\0', at) + 2, at + size)]).stream().pipeThrough(new DecompressionStream('deflate'));
+        return judge(text(await new Response(zip).arrayBuffer()));
+      }
+      p += size + 12;
+    }
+  } catch {}
+  return false;
+}
 async function open(file) {
   if (!file) return;
   const id = ++loadId, url = URL.createObjectURL(file), img = new Image();
   say('Opening your photo…');
   try {
     await new Promise((yes, no) => { img.onload = yes; img.onerror = no; img.src = url; });
+    const p3 = await isWide(file);
     if (id !== loadId) { URL.revokeObjectURL(url); return; }
     if (!img.width || !img.height) throw 0;
     small = lightCopy(img);
     if (full) URL.revokeObjectURL(full.src);
-    full = img; mine = true;
+    full = img; mine = true; wide = p3; lossless = /png|gif|bmp/.test(file.type);
     name = (file.name || '').replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40);
     $('empty').hidden = true; for (const b of document.querySelectorAll('.panel button')) b.disabled = false;
     start(); refresh();
@@ -319,29 +354,41 @@ addEventListener('drop', e => { e.preventDefault(); document.body.classList.remo
 addEventListener('paste', e => open([...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'))));
 
 // ---- Saving ----------------------------------------------------------------
+// Copies the crop out of the original photo, pixel for pixel. PNGs come back as PNGs, with nothing lost. Other photos
+// come back as JPEGs at the highest quality: a PNG would be two to three times the size for no visible gain.
+// Always in colour: black and white is only a preview, because the lithophane maker does its own conversion.
 async function crop() {
   settle(true);   // never save a photo that doesn't fill the box
-  const f = mm(), l = Math.max(f.w, f.h);
-  // Use the photo's own pixels: never enlarge it, only shrink very large crops
-  const k = Math.min(cropPixels() / f.w, MAX_LONG / l);
-  // Whole steps of the 35:26 shape keep the proportions exact where possible
-  const g = (a, b) => b ? g(b, a % b) : a, whole = Number.isInteger(f.w) && Number.isInteger(f.h), d = whole ? g(f.w, f.h) : 1;
-  const n = Math.floor(k * d);
-  const W = whole && n ? f.w / d * n : Math.max(1, Math.round(f.w * k)), H = whole && n ? f.h / d * n : Math.max(1, Math.round(f.h * k));
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const cc = c.getContext('2d'); paint(cc, W, H, full);
-  if (bw) {
-    const im = cc.getImageData(0, 0, W, H), a = im.data;
-    for (let i = 0; i < a.length; i += 4) a[i] = a[i + 1] = a[i + 2] = .2126 * a[i] + .7152 * a[i + 1] + .0722 * a[i + 2];
-    cc.putImageData(im, 0, 0);
+  if (!printable()) throw new Error('too small');
+  const f = mm();
+  const iw = full.width, ih = full.height, [rw, rh] = rot % 2 ? [ih, iw] : [iw, ih];
+  const across = cropPixels(), W = Math.min(rw, Math.round(across)), H = Math.min(rh, Math.round(across * f.h / f.w));
+  // Whole-pixel position of the box on the turned photo
+  const left = Math.min(rw - W, Math.max(0, Math.round(rw / 2 - x * across - W / 2)));
+  const top = Math.min(rh - H, Math.max(0, Math.round(rh / 2 - y * across - H / 2)));
+  const [cos, sin] = [[1, 0], [0, 1], [-1, 0], [0, -1]][rot];
+  const type = lossless ? 'image/png' : 'image/jpeg';
+  for (const most of MAX_PIXELS) {
+    const k = Math.min(1, Math.sqrt(most / (W * H)));
+    const c = document.createElement('canvas'); c.width = Math.floor(W * k); c.height = Math.floor(H * k);
+    try {
+      const cc = c.getContext('2d', {colorSpace: wide ? 'display-p3' : 'srgb'});
+      cc.fillStyle = '#fff'; cc.fillRect(0, 0, c.width, c.height);   // see-through PNGs print on white
+      cc.imageSmoothingEnabled = k < 1; cc.imageSmoothingQuality = 'high';
+      cc.setTransform(cos * k, sin * k, -sin * k, cos * k, (rw / 2 - left) * k, (rh / 2 - top) * k);
+      cc.drawImage(full, -iw / 2, -ih / 2);
+      if (cc.getImageData(c.width - 1, c.height - 1, 1, 1).data[3] !== 255) continue;   // too big for this device
+      const blob = await new Promise(r => c.toBlob(r, type, 1));
+      if (blob) return {blob, filename: `${name || 'photo'}-lithophane-${f.w}x${f.h}mm.${lossless ? 'png' : 'jpg'}`};
+    } catch {} finally { c.width = c.height = 0; }
   }
-  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .95));
-  c.width = c.height = 0;
-  if (!blob) throw new Error('no image');
-  return {blob, filename: `${name || 'photo'}-lithophane-${f.w}x${f.h}mm.jpg`};
+  throw new Error('no image');
 }
 let outUrl = '';
-function sheet(blob) {
+function sheet(blob, file) {
+  // A tap on this button lets the share sheet open even when making the file took a while
+  $('share').hidden = !file;
+  $('share').onclick = async () => { try { await navigator.share({files: [file]}); $('sheet').close(); say('Done.'); } catch {} };
   if (outUrl) URL.revokeObjectURL(outUrl);
   $('out').src = outUrl = URL.createObjectURL(blob);
   $('sheet').showModal();
@@ -361,11 +408,11 @@ $('save').onclick = async () => {
       else try { await downloads.save({filename, data: blob}); say('Saved as ' + filename); } catch { sheet(blob); }
       return;
     }
-    const file = new File([blob], filename, {type: 'image/jpeg'});
+    const file = new File([blob], filename, {type: blob.type});
     // On phones and tablets the share sheet offers Save Image, Messages, Mail and so on
     if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({files: [file]})) {
       try { await navigator.share({files: [file]}); say('Done.'); }
-      catch (e) { if (e.name !== 'AbortError') sheet(blob); }
+      catch (e) { if (e.name !== 'AbortError') sheet(blob, file); }
       return;
     }
     const a = document.createElement('a'), u = URL.createObjectURL(blob);
@@ -373,8 +420,8 @@ $('save').onclick = async () => {
     setTimeout(() => URL.revokeObjectURL(u), 60000);
     say('Saved to your downloads as ' + filename);
   } catch {
-    say('That didn’t save. Try again, or use a smaller photo.', true);
-  } finally { b.disabled = false; b.textContent = 'Save photo'; }
+    say('That didn’t save. Close other tabs or apps, then try again.', true);
+  } finally { b.disabled = !printable(); b.textContent = 'Save photo'; }
 };
 
 // ---- Start with an empty box ----------------------------------------------
