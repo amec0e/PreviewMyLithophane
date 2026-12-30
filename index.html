@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>PreviewMyLithophane</title>
-<meta name="claude:search" content="PreviewMyLithophane positions a photo for a lithophane. Choose a photo, start with an empty box, see all of it see-through around a dark frame with the proportions of a backlit 3D printed lithophane, then drag, zoom and turn it until the bright part looks right. Copy the position line and send it with the original photo to whoever is printing it; a reference image can be saved too. Always dark: deep petrol background, charcoal frame and coral button. Also: litho preview, lithophane position tool.">
+<meta name="claude:search" content="PreviewMyLithophane positions a photo for a lithophane. Choose a photo, start with an empty box, see all of it see-through around a dark frame with the proportions of a backlit 3D printed lithophane, then drag, zoom and turn it until the bright part looks right. Copy the position line and send it with the original photo to whoever is printing it. Always dark: deep petrol background, charcoal frame and coral button. Also: litho preview, lithophane position tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a2329">
@@ -15,10 +15,10 @@ html,body{height:100%}
 body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 [hidden]{display:none!important}
 main{min-height:100%;display:flex;flex-direction:column}
-.room{flex:1;display:flex;flex-direction:column;padding:18px 16px 22px}
+.room{display:flex;flex-direction:column;padding:18px 16px 22px}
 h1{margin:0;font-size:clamp(23px,4vw,40px);line-height:1.08;font-weight:700;text-wrap:balance}
 .room p{margin:5px 0 0;color:var(--soft)}
-.stage{position:relative;flex:1;min-height:330px;display:grid;place-items:center;margin:16px -16px -22px;padding-bottom:22px;touch-action:none;cursor:grab}
+.stage{position:relative;height:max(330px,52vh);height:max(330px,52svh);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;place-items:center;margin:16px -16px -22px;padding-bottom:22px;touch-action:none;cursor:grab}
 .stage:active{cursor:grabbing}
 /* The whole photo, see-through, on top of the frame; the solid crop sits above it */
 #ghost{position:absolute;inset:0;width:100%;height:100%;opacity:.42;z-index:1;pointer-events:none}
@@ -31,7 +31,7 @@ input:disabled{opacity:.45}
 .dim{position:absolute;z-index:2;text-shadow:0 0 5px #06252c,0 0 5px #06252c,0 0 2px #06252c;color:#dcedef;font-size:14px;font-weight:600;white-space:nowrap}
 #dw{top:100%;left:0;right:0;text-align:center;margin-top:9px}
 #dh{left:100%;top:50%;transform:translate(-50%,-50%) rotate(90deg) translateY(-17px)}
-.panel{background:var(--panel);padding:18px 16px max(20px,env(safe-area-inset-bottom));display:grid;gap:14px;align-content:start}
+.panel{flex:1;background:var(--panel);padding:18px 16px max(20px,env(safe-area-inset-bottom));display:grid;gap:14px;align-content:start}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 button,.pick{font:inherit;font-weight:650;min-height:46px;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer;display:grid;place-items:center;text-align:center}
 .hot{background:var(--hot);border-color:var(--hot);color:var(--dark)}
@@ -43,24 +43,20 @@ button:disabled{opacity:.5;cursor:default}
 .zoom{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;font-weight:650}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--on)}
 .send{background:var(--btn);border:1.5px solid var(--line);border-radius:12px;padding:12px}.send p{margin:0 0 8px;font-size:15px}
+.copyline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}#copy2{min-width:84px}
 #line{display:block;font:600 15px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--on);user-select:all;-webkit-user-select:all;overflow-wrap:break-word}
-.ref{display:grid;gap:8px}
-#msg,.note{margin:0;font-size:15px;color:var(--soft)}
+#msg{margin:0;font-size:15px;color:var(--soft)}
+#msg{min-height:2.9em}   /* so the slider below never moves under a thumb */
 #msg.bad{color:#ff9f88;font-weight:600}
 .about{border-top:1.5px solid var(--line);padding-top:14px}.about h2{margin:0 0 4px;font-size:18px}.about p{margin:0;font-size:15px;color:var(--soft);max-width:65ch}
-dialog{border:0;border-radius:18px;padding:20px;width:min(560px,calc(100vw - 24px));color:var(--ink);background:#17262a;box-shadow:0 0 0 1px var(--line)}
-dialog::backdrop{background:#030b0de0}
-dialog h2{margin:0 0 4px;font-size:22px}dialog p{margin:0 0 14px;color:var(--soft)}
-dialog img{display:block;max-width:100%;max-height:55vh;margin:0 auto 16px;-webkit-touch-callout:default}
-dialog button{width:100%}.acts{display:grid;gap:10px}
 .over .frame{outline:4px dashed var(--hot);outline-offset:8px}
 @media(min-width:860px){
  main{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:100%}
- .room{padding:36px 40px 48px}.stage{margin:16px -40px -48px;padding-bottom:40px}.panel{padding:36px 28px;overflow:auto}
+ .room{padding:36px 40px 48px}.stage{flex:1;height:auto;margin:16px -40px -48px;padding-bottom:40px}.panel{padding:36px 28px;overflow:auto}
 }
 @media(min-width:640px) and (max-height:500px) and (orientation:landscape){
  main{display:grid;grid-template-columns:minmax(0,1fr) 290px;height:100%}
- .room{padding:14px 16px 18px}h1{font-size:22px}.stage{min-height:0;margin:8px -16px -18px;padding-bottom:16px}.panel{padding:14px 16px;overflow:auto}
+ .room{padding:14px 16px 18px}h1{font-size:22px}.stage{flex:1;height:auto;min-height:0;margin:8px -16px -18px;padding-bottom:16px}.panel{padding:14px 16px;overflow:auto}
 }
 </style>
 </head>
@@ -84,19 +80,15 @@ dialog button{width:100%}.acts{display:grid;gap:10px}
     <button id="copy" class="hot big" hidden>Copy position</button>
   </div>
   <p id="msg" role="status">Your photo stays on your device. Nothing is uploaded.</p>
-  <div class="send" id="send" hidden>
-    <p><b>To get it printed, send two things:</b> your original photo as a file, and this position line.</p>
-    <output id="line" tabindex="0" aria-label="Position line"></output>
-  </div>
   <label class="zoom" for="zoom">Zoom<input type="range" id="zoom" min="0" max="100" value="0" step="0.5" disabled></label>
+  <div class="send" id="send" hidden>
+    <p><b>To get it printed, send both:</b> your original photo as a file, and this position line. Please don’t send a screenshot.</p>
+    <div class="copyline"><output id="line" tabindex="0" aria-label="Position line"></output><button id="copy2" aria-label="Copy position line">Copy</button></div>
+  </div>
   <div class="row">
     <button id="land" aria-pressed="false" disabled>Landscape</button><button id="port" aria-pressed="true" disabled>Portrait</button>
     <button id="col" aria-pressed="true" disabled>Colour</button><button id="bw" aria-pressed="false" disabled>Black and white</button>
     <button id="turn" disabled>Rotate photo</button><button id="centre" disabled>Start again</button>
-  </div>
-  <div class="ref">
-    <button id="save" disabled>Save reference image</button>
-    <p class="note">For reference only, not for printing. It shows how the crop should look, always in colour.</p>
   </div>
   <div class="about">
     <h2>What is this?</h2>
@@ -104,13 +96,6 @@ dialog button{width:100%}.acts{display:grid;gap:10px}
   </div>
 </section>
 </main>
-<dialog id="sheet" aria-labelledby="sh">
-  <h2 id="sh">Your reference image is ready</h2>
-  <p>For reference only, not for printing. To get it printed, send your original photo and the position line.</p>
-  <p>To save this image on a phone or tablet, press and hold the picture, then choose Save to Photos or Download image. On a computer, right-click it and choose Save image.</p>
-  <img id="out" alt="Your cropped photo, for reference">
-  <div class="acts"><button id="share" class="hot" hidden>Save or share</button><button id="shut">Close</button></div>
-</dialog>
 <script>
 {
 // ---- Lithophane size -------------------------------------------------------
@@ -119,14 +104,11 @@ dialog button{width:100%}.acts{display:grid;gap:10px}
 // That leaves 11 mm of frame on every side of the picture.
 const SIZE = {long: 140, short: 104}, EDGE = 11;
 const MAX_ZOOM = 10;
-// Saved files copy the photo's own pixels at full size. Only if the device can't make a picture that big
-// are these smaller limits tried, largest first (the last is what older iPhones and iPads allow).
-const MAX_PIXELS = [Infinity, 8192 * 8192, 25e6, 4096 * 4096];
 
 const $ = id => document.getElementById(id);
 const view = $('view'), ctx = view.getContext('2d'), ghost = $('ghost'), gtx = ghost.getContext('2d'), stage = $('stage');
 let portrait = true, bw = false;
-let full = null, small = null, name = '', mine = false, wide = false, lossless = false;   // full-size picture, and a light copy for smooth dragging
+let full = null, small = null, mine = false;   // full-size picture, and a light copy for smooth dragging
 let rot = 0, zoom = 1, x = 0, y = 0;                       // x, y: picture centre from frame centre, in frame widths
 let loadId = 0;
 
@@ -166,7 +148,8 @@ function clamp(p = toPos()) {
   const f = mm(), k = fit(full.width, full.height).s * f.w, [a, b] = rot % 2 ? [f.h, f.w] : [f.w, f.h];   // k: mm per photo pixel
   pos = {X: limit(p.X, a, full.width * k), Y: limit(p.Y, b, full.height * k)};
   fromPos(pos);
-  $('line').textContent = `${portrait ? 'Portrait' : 'Landscape'}, X ${pos.X.toFixed(3)}, Y ${pos.Y.toFixed(3)}, Zoom ${zoom.toFixed(3)}, Turn ${rot * 90}, Photo ${full.width}x${full.height}`;
+  const line = `${portrait ? 'Portrait' : 'Landscape'}, X ${pos.X.toFixed(3)}, Y ${pos.Y.toFixed(3)}, Zoom ${zoom.toFixed(3)}, Turn ${rot * 90}, Photo ${full.width}x${full.height}`;
+  if (line !== $('line').textContent) { $('line').textContent = line; calm(); }   // an old "copied" no longer applies
 }
 function paint(c, W, H, pic) {
   c.setTransform(1, 0, 0, 1, 0, 0);
@@ -223,93 +206,133 @@ function refresh(at = pos) {
   view.classList.toggle('bw', bw); ghost.classList.toggle('bw', bw);
   calm();
 }
-function slider() { $('zoom').value = Math.log(Math.min(MAX_ZOOM, Math.max(1, zoom))) / Math.log(MAX_ZOOM) * 100; }
+let sliding = false;
+function slider() { if (!sliding) $('zoom').value = Math.log(Math.min(MAX_ZOOM, Math.max(1, zoom))) / Math.log(MAX_ZOOM) * 100; }
 function press(id, on) { $(id).setAttribute('aria-pressed', on); }
 function say(t, bad) { $('msg').textContent = t; $('msg').classList.toggle('bad', !!bad); }
 
-function cropPixels() { return 1 / fit(full.width, full.height).s; }   // photo pixels across the frame
 function calm() { if (mine) say('Your photo stays on your device. Nothing is uploaded.'); }
 
 // ---- Moving and zooming ----------------------------------------------------
-// While fingers are down the photo may be pulled past its limits, with resistance;
-// letting go snaps it back so it always fills the box.
-function shift(dx, dy) {
-  const p = fit(full.width, full.height), mx = Math.max(0, (p.rw - 1) / 2), my = Math.max(0, (p.rh - p.ar) / 2);
-  x += dx * (Math.abs(x + dx) > mx && x * dx >= 0 ? .4 : 1);
-  y += dy * (Math.abs(y + dy) > my && y * dy >= 0 ? .4 : 1);
+// Works like cropping in a phone's photo app. The photo is always worked out from where the fingers first landed,
+// so it stays exactly under them. Past a limit it stretches like a rubber band, and letting go eases it back.
+const STRETCH = .55;
+const band = (over, size) => size * (1 - 1 / (over * STRETCH / size + 1));     // how far it moves when pulled that far
+const unband = (seen, size) => size * seen / (size - Math.min(seen, size * .95)) / STRETCH;
+const past = (v, low, high, size, f) => v < low ? low - f(low - v, size) : v > high ? high + f(v - high, size) : v;
+const zoomBand = (z, f) => Math.exp(past(Math.log(z), 0, Math.log(MAX_ZOOM), .7, f));
+function room() {   // how far the photo's centre may be from the frame's centre
+  const p = fit(full.width, full.height);
+  return {x: Math.max(0, (p.rw - 1) / 2), y: Math.max(0, (p.rh - p.ar) / 2)};
 }
-// ax, ay: the point to keep still while zooming, from the frame centre in frame widths
-function scale(z, ax, ay) {
-  const m = MAX_ZOOM;
-  if (z < zoom && z < 1 || z > zoom && z > m) z = zoom * Math.sqrt(z / zoom);
-  z = Math.min(m * 1.4, Math.max(.45, z));
-  const r = z / zoom; x = ax + (x - ax) * r; y = ay + (y - ay) * r; zoom = z;
-}
-let anim = 0;
-function stop() { cancelAnimationFrame(anim); anim = 0; }
-function settle(now) {
-  stop();
-  const a = {x, y, zoom}; clamp(); const b = {x, y, zoom};
-  slider(); calm();
-  // Too small a move to see, but the resting numbers are still the rounded ones
-  if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.zoom - b.zoom) < .002) { draw(); return; }
-  if (a.zoom > b.zoom * 1.03) say('That’s as close as you can zoom.');
-  if (a.zoom < .97) say('Snapped back to fill the frame, so there are no gaps in the print.');
-  if (now || matchMedia('(prefers-reduced-motion:reduce)').matches) { draw(); return; }
-  const t0 = performance.now(); ({x, y, zoom} = a);
+
+// goal: where a movement will come to rest. The position line always describes the goal.
+let anim = 0, goal = null;
+function stop() { cancelAnimationFrame(anim); anim = 0; goal = null; }
+// Ease from here to the nearest allowed spot to {x, y, zoom}. ms: how quickly the distance shrinks
+function glide(to, ms) {
+  const a = {x, y, zoom};
+  stop(); ({x, y, zoom} = to); clamp();
+  const b = {x, y, zoom};
+  slider();
+  const far = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(Math.log(a.zoom / b.zoom));
+  if (!ms || far < .002 || matchMedia('(prefers-reduced-motion:reduce)').matches) { draw(); return; }
+  goal = b; ({x, y, zoom} = a);
+  let t0 = 0;
   const step = t => {
-    const q = Math.min(1, Math.max(0, (t - t0) / 240)), e = 1 - (1 - q) ** 3;
-    x = a.x + (b.x - a.x) * e; y = a.y + (b.y - a.y) * e; zoom = a.zoom + (b.zoom - a.zoom) * e;
-    draw(); anim = q < 1 ? requestAnimationFrame(step) : 0;
+    t0 ||= t - 16;
+    const left = Math.exp(-(t - t0) / ms);
+    if (left * far < .0008) { ({x, y, zoom} = b); stop(); draw(); return; }
+    x = b.x + (a.x - b.x) * left; y = b.y + (a.y - b.y) * left; zoom = b.zoom + (a.zoom - b.zoom) * left;
+    draw(); anim = requestAnimationFrame(step);
   };
   anim = requestAnimationFrame(step);
 }
-function zoomTo(z) {
-  stop(); z = Math.min(MAX_ZOOM, Math.max(1, z));
-  const r = z / zoom; x *= r; y *= r; zoom = z;
-  clamp(); draw(); slider(); calm();
-}
+// Come to rest at once, for copying
+function settle() { glide(goal || {x, y, zoom}, 0); }
+// The view zoomed to z, keeping the point c of the frame still
+const zoomed = (v, z, c) => ({x: c.x + (v.x - c.x) * z / v.zoom, y: c.y + (v.y - c.y) * z / v.zoom, zoom: z});
+const inside = z => Math.min(MAX_ZOOM, Math.max(1, z));
+
 const at = e => { const b = view.getBoundingClientRect(); return {x: (e.clientX - b.left - b.width / 2) / b.width, y: (e.clientY - b.top - b.height / 2) / b.width}; };
 const fingers = new Map();
-const pinch = () => { const [a, b] = [...fingers.values()]; return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || .001}; };
+let grip = null, trail = [];
+function hold() {   // the middle of the fingers, and how far apart they are
+  const [a, b = a] = [...fingers.values()];
+  return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: fingers.size > 1 ? Math.max(.02, Math.hypot(a.x - b.x, a.y - b.y)) : 1};
+}
+// Take hold again whenever a finger lands or lifts, starting from what is on screen, so nothing jumps
+function grab() {
+  const m = room();
+  grip = {from: hold(), zoom: zoomBand(zoom, unband), shown: zoom, x: past(x, -m.x, m.x, 1, unband), y: past(y, -m.y, m.y, 1, unband)};
+  trail = [];
+}
+function follow(from, to, spread) {
+  zoom = zoomBand(grip.zoom * spread, band);
+  const k = zoom / grip.shown, m = room();
+  x = past(to.x + (grip.x - from.x) * k, -m.x, m.x, 1, band);
+  y = past(to.y + (grip.y - from.y) * k, -m.y, m.y, 1, band);
+  draw(); slider();
+}
 stage.addEventListener('pointerdown', e => {
   if (!full || e.button || fingers.size > 1) return;
-  stop(); stage.setPointerCapture(e.pointerId); fingers.set(e.pointerId, at(e));
+  if (!fingers.size) stop();
+  stage.setPointerCapture(e.pointerId); fingers.set(e.pointerId, at(e)); grab();
 });
 stage.addEventListener('pointermove', e => {
-  const was = fingers.get(e.pointerId); if (!was) return;
-  const now = at(e);
-  if (fingers.size === 2) {
-    const a = pinch(); fingers.set(e.pointerId, now); const b = pinch();
-    shift(b.x - a.x, b.y - a.y); scale(zoom * b.d / a.d, b.x, b.y); slider();
-  } else { fingers.set(e.pointerId, now); shift(now.x - was.x, now.y - was.y); }
-  draw();
+  if (!fingers.has(e.pointerId)) return;
+  fingers.set(e.pointerId, at(e));
+  const h = hold(); follow(grip.from, h, h.d / grip.from.d);
+  trail.push({x: h.x, y: h.y, t: e.timeStamp}); while (e.timeStamp - trail[0].t > 80) trail.shift();
 });
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(t, e => { if (fingers.delete(e.pointerId) && !fingers.size) settle(); });
-let wheel = 0;
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(t, e => {
+  const last = fingers.size ? hold() : {x: 0, y: 0}; if (!fingers.delete(e.pointerId)) return;
+  if (fingers.size) { grab(); return; }
+  // A flick carries on a little. A photo pulled past its limit goes back without one
+  const a = trail[0], b = trail[trail.length - 1], ms = b ? b.t - a.t : 0;
+  const flick = t === 'pointerup' && e.pointerType === 'touch' && ms > 10 && e.timeStamp - b.t < 50 && zoom >= 1 && zoom <= MAX_ZOOM;
+  const v = flick ? {x: (b.x - a.x) / ms, y: (b.y - a.y) / ms} : {x: 0, y: 0}, fast = Math.hypot(v.x, v.y) > .0004;
+  const to = zoomed({x, y, zoom}, inside(zoom), last);
+  if (fast) { to.x += v.x * 120; to.y += v.y * 120; }
+  glide(to, fast ? 120 : 75);
+});
+
+// Mouse wheel and trackpad: towards the pointer, stopping at the limits, with the steps smoothed out
+function zoomAt(factor, c, ms) {
+  const v = goal || {x, y, zoom};
+  glide(zoomed(v, inside(v.zoom * factor), c), ms);
+}
 stage.addEventListener('wheel', e => {
   if (!full) return;
-  e.preventDefault(); stop(); const p = at(e);
-  scale(zoom * Math.exp(-e.deltaY * (e.deltaMode ? .05 : .002)), p.x, p.y); draw(); slider();
-  clearTimeout(wheel); wheel = setTimeout(() => { if (!fingers.size) settle(); }, 180);
+  e.preventDefault(); if (fingers.size) return;
+  const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode ? 300 : 1);
+  zoomAt(Math.exp(-Math.max(-150, Math.min(150, px)) * (e.ctrlKey ? .01 : .0018)), at(e), 50);
 }, {passive: false});
+// Pinching on a Mac trackpad in Safari. On a phone this only stops the page itself from zooming
+let pinched = 1;
+stage.addEventListener('gesturestart', e => { e.preventDefault(); pinched = 1; });
+stage.addEventListener('gesturechange', e => {
+  e.preventDefault(); if (!full || fingers.size) return;
+  zoomAt(e.scale / pinched, at(e), 30); pinched = e.scale;
+});
 view.addEventListener('keydown', e => {
   if (!full) return;
-  const m = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
-  if (m) { stop(); x += m[0] * .01; y += m[1] * .01; clamp(); draw(); }
-  else if (e.key === '+' || e.key === '=') zoomTo(zoom * 1.1);
-  else if (e.key === '-') zoomTo(zoom / 1.1);
+  const m = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key], v = goal || {x, y, zoom};
+  if (m) glide({x: v.x + m[0] * .01, y: v.y + m[1] * .01, zoom: v.zoom}, 40);
+  else if (e.key === '+' || e.key === '=') zoomAt(1.1, {x: 0, y: 0}, 50);
+  else if (e.key === '-') zoomAt(1 / 1.1, {x: 0, y: 0}, 50);
   else return;
   e.preventDefault();
 });
-$('zoom').addEventListener('input', e => zoomTo(MAX_ZOOM ** (e.target.value / 100)));
+$('zoom').addEventListener('change', () => { sliding = false; slider(); });
+$('zoom').addEventListener('input', e => { sliding = true; settle(); glide(zoomed({x, y, zoom}, MAX_ZOOM ** (e.target.value / 100), {x: 0, y: 0}), 0); });
 
 function start() { rot = 0; zoom = 1; x = y = 0; portrait = true; pos = {X: 50, Y: 50}; }
-$('land').onclick = () => { stop(); portrait = false; refresh(); };
-$('port').onclick = () => { stop(); portrait = true; refresh(); };
-$('col').onclick = () => { stop(); bw = false; refresh(); };
-$('bw').onclick = () => { stop(); bw = true; refresh(); };
-$('turn').onclick = () => { rot = (rot + 1) % 4; refresh(); };
+$('land').onclick = () => { settle(); portrait = false; refresh(); };
+$('port').onclick = () => { settle(); portrait = true; refresh(); };
+$('col').onclick = () => { settle(); bw = false; refresh(); };
+$('bw').onclick = () => { settle(); bw = true; refresh(); };
+$('turn').onclick = () => { settle(); rot = (rot + 1) % 4; refresh(); };
 $('centre').onclick = () => { start(); refresh(); };
 
 // ---- Opening a photo -------------------------------------------------------
@@ -319,43 +342,17 @@ function lightCopy(pic) {
   c.getContext('2d').drawImage(pic, 0, 0, c.width, c.height);
   return c;
 }
-// Newer phones record a wider range of colours (P3) than the web's usual sRGB, and saving those photos as sRGB
-// would dull the strongest colours. True when the file names a colour profile other than sRGB.
-async function isWide(file) {
-  const text = b => new TextDecoder('latin1').decode(b), wide16 = n => [...n].join('\0');
-  const names = (t, ...list) => list.some(n => t.includes(n) || t.includes(wide16(n)));
-  const judge = t => names(t, 'Display P3', 'DCI-P3', 'DCI(P3)', 'Adobe RGB', 'ProPhoto') || !names(t, 'sRGB');
-  try {
-    const buf = await file.slice(0, 1 << 20).arrayBuffer(), t = text(buf);
-    if (t.slice(1, 4) !== 'PNG') return /ICC_PROFILE|colrprof|colrrICC|ICCP/.test(t) ? judge(t) : t.includes('colrnclx\0\x0c');
-    // PNGs either name the colours by number (12 is P3) or hold a compressed profile
-    const v = new DataView(buf);
-    for (let p = 8; p + 12 < buf.byteLength;) {
-      const size = v.getUint32(p), type = t.slice(p + 4, p + 8), at = p + 8;
-      if (type === 'IDAT') return false;
-      if (type === 'cICP') return v.getUint8(at) === 12;
-      if (type === 'iCCP') {
-        const zip = new Blob([buf.slice(t.indexOf('\0', at) + 2, at + size)]).stream().pipeThrough(new DecompressionStream('deflate'));
-        return judge(text(await new Response(zip).arrayBuffer()));
-      }
-      p += size + 12;
-    }
-  } catch {}
-  return false;
-}
 async function open(file) {
   if (!file) return;
   const id = ++loadId, url = URL.createObjectURL(file), img = new Image();
   say('Opening your photo…');
   try {
     await new Promise((yes, no) => { img.onload = yes; img.onerror = no; img.src = url; });
-    const p3 = await isWide(file);
     if (id !== loadId) { URL.revokeObjectURL(url); return; }
     if (!img.width || !img.height) throw 0;
     small = lightCopy(img);
     if (full) URL.revokeObjectURL(full.src);
-    full = img; mine = true; wide = p3; lossless = /png|gif|bmp/.test(file.type);
-    name = (file.name || '').replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    full = img; mine = true;
     $('empty').hidden = true; $('zoom').disabled = false; for (const b of document.querySelectorAll('.panel button')) b.disabled = false;
     start(); refresh();
     $('hint').textContent = 'The bright part is what gets printed. Drag to move, pinch to zoom.';
@@ -374,8 +371,8 @@ addEventListener('paste', e => open([...(e.clipboardData?.files || [])].find(f =
 
 // ---- Copying the position line ---------------------------------------------
 let copied = 0;
-$('copy').onclick = async () => {
-  settle(true);
+$('copy').onclick = $('copy2').onclick = async () => {
+  settle();
   const line = $('line').textContent;
   let done = false;
   try { await navigator.clipboard.writeText(line); done = true; } catch {}
@@ -383,78 +380,9 @@ $('copy').onclick = async () => {
   if (!done) try { done = document.execCommand('copy'); } catch {}   // for pages served without https
   if (done) { getSelection().removeAllRanges(); say('Position copied. Send it with your original photo, as a file.'); }
   else say('Copying didn’t work here. The line is selected, so copy it by hand.', true);
-  clearTimeout(copied); $('copy').textContent = done ? 'Copied' : 'Copy position';
-  copied = setTimeout(() => $('copy').textContent = 'Copy position', 2000);
-};
-
-// ---- Saving the reference image ----------------------------------------------------------------
-// Copies the crop out of the original photo, pixel for pixel. PNGs come back as PNGs, with nothing lost. Other photos
-// come back as JPEGs at the highest quality: a PNG would be two to three times the size for no visible gain.
-// Always in colour: black and white is only a preview, because the lithophane maker does its own conversion.
-async function crop() {
-  settle(true);   // never save a photo that doesn't fill the box
-  const f = mm();
-  const iw = full.width, ih = full.height, [rw, rh] = rot % 2 ? [ih, iw] : [iw, ih];
-  const across = cropPixels(), W = Math.min(rw, Math.max(1, Math.round(across))), H = Math.min(rh, Math.max(1, Math.round(across * f.h / f.w)));
-  // Whole-pixel position of the box on the turned photo
-  const left = Math.min(rw - W, Math.max(0, Math.round(rw / 2 - x * across - W / 2)));
-  const top = Math.min(rh - H, Math.max(0, Math.round(rh / 2 - y * across - H / 2)));
-  const [cos, sin] = TURN[rot];
-  const type = lossless ? 'image/png' : 'image/jpeg';
-  for (const most of MAX_PIXELS) {
-    const k = Math.min(1, Math.sqrt(most / (W * H)));
-    const c = document.createElement('canvas'); c.width = Math.floor(W * k); c.height = Math.floor(H * k);
-    try {
-      const cc = c.getContext('2d', {colorSpace: wide ? 'display-p3' : 'srgb'});
-      cc.fillStyle = '#fff'; cc.fillRect(0, 0, c.width, c.height);   // see-through PNGs print on white
-      cc.imageSmoothingEnabled = k < 1; cc.imageSmoothingQuality = 'high';
-      cc.setTransform(cos * k, sin * k, -sin * k, cos * k, (rw / 2 - left) * k, (rh / 2 - top) * k);
-      cc.drawImage(full, -iw / 2, -ih / 2);
-      if (cc.getImageData(c.width - 1, c.height - 1, 1, 1).data[3] !== 255) continue;   // too big for this device
-      const blob = await new Promise(r => c.toBlob(r, type, 1));
-      if (blob) return {blob, filename: `${name || 'photo'}-reference-only.${lossless ? 'png' : 'jpg'}`};
-    } catch {} finally { c.width = c.height = 0; }
-  }
-  throw new Error('no image');
-}
-let outUrl = '';
-function sheet(blob, file) {
-  // A tap on this button lets the share sheet open even when making the file took a while
-  $('share').hidden = !file;
-  $('share').onclick = async () => { try { await navigator.share({files: [file]}); $('sheet').close(); say('Done.'); } catch {} };
-  if (outUrl) URL.revokeObjectURL(outUrl);
-  $('out').src = outUrl = URL.createObjectURL(blob);
-  $('sheet').showModal();
-}
-$('shut').onclick = () => $('sheet').close();
-
-const inClaude = !!window.claude?.use;
-let downloads = null;
-if (inClaude) window.claude.use('downloads').then(d => downloads = d).catch(() => {});
-
-$('save').onclick = async () => {
-  const b = $('save'); b.disabled = true; b.textContent = 'Saving…';
-  try {
-    const {blob, filename} = await crop();
-    if (inClaude) {
-      if (!downloads) sheet(blob);
-      else try { await downloads.save({filename, data: blob}); say('Saved as ' + filename); } catch { sheet(blob); }
-      return;
-    }
-    const file = new File([blob], filename, {type: blob.type});
-    // On phones and tablets the share sheet offers Save Image, Messages, Mail and so on
-    if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({files: [file]})) {
-      try { await navigator.share({files: [file]}); say('Done.'); }
-      catch (e) { if (e.name !== 'AbortError') sheet(blob, file); }
-      return;
-    }
-    const a = document.createElement('a'), u = URL.createObjectURL(blob);
-    a.href = u; a.download = filename; document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 60000);
-    say('Saved to your downloads as ' + filename);
-  } catch {
-    say('That didn’t save. Close other tabs or apps, then try again.', true);
-  } finally { b.disabled = false; b.textContent = 'Save reference image'; }
+  const label = done => { $('copy').textContent = done ? 'Copied' : 'Copy position'; $('copy2').textContent = done ? 'Copied' : 'Copy'; };
+  clearTimeout(copied); label(done);
+  copied = setTimeout(label, 2000);
 };
 
 // ---- Start with an empty box ----------------------------------------------
