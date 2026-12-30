@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>PreviewMyLithophane</title>
-<meta name="claude:search" content="PreviewMyLithophane is a photo cropper for lithophanes. Choose a photo, start with an empty box, see all of it see-through around a light box frame with the proportions of a backlit 3D printed lithophane, drag and zoom until the bright part looks right (it snaps to fill the frame), then save the cropped colour picture to send to whoever is printing it. Always dark: deep petrol background, charcoal frame and coral button. Also: litho preview, lithophane crop tool, light box photo frame.">
+<meta name="claude:search" content="PreviewMyLithophane positions a photo for a lithophane. Choose a photo, start with an empty box, see all of it see-through around a dark frame with the proportions of a backlit 3D printed lithophane, then drag, zoom and turn it until the bright part looks right. Copy the position line and send it with the original photo to whoever is printing it; a reference image can be saved too. Always dark: deep petrol background, charcoal frame and coral button. Also: litho preview, lithophane position tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a2329">
@@ -42,6 +42,9 @@ button:disabled{opacity:.5;cursor:default}
 #file{position:absolute;opacity:0;width:1px;height:1px}
 .zoom{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;font-weight:650}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--on)}
+.send{background:var(--btn);border:1.5px solid var(--line);border-radius:12px;padding:12px}.send p{margin:0 0 8px;font-size:15px}
+#line{display:block;font:600 15px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--on);user-select:all;-webkit-user-select:all;overflow-wrap:break-word}
+.ref{display:grid;gap:8px}
 #msg,.note{margin:0;font-size:15px;color:var(--soft)}
 #msg.bad{color:#ff9f88;font-weight:600}
 .about{border-top:1.5px solid var(--line);padding-top:14px}.about h2{margin:0 0 4px;font-size:18px}.about p{margin:0;font-size:15px;color:var(--soft);max-width:65ch}
@@ -78,26 +81,34 @@ dialog button{width:100%}.acts{display:grid;gap:10px}
 <section class="panel" aria-label="Controls">
   <div class="row" id="main" style="grid-template-columns:1fr">
     <div><input type="file" id="file" accept="image/*"><label for="file" class="pick hot big" id="pick">Choose a photo</label></div>
-    <button id="save" class="hot big" hidden>Save photo</button>
+    <button id="copy" class="hot big" hidden>Copy position</button>
   </div>
   <p id="msg" role="status">Your photo stays on your device. Nothing is uploaded.</p>
+  <div class="send" id="send" hidden>
+    <p><b>To get it printed, send two things:</b> your original photo as a file, and this position line.</p>
+    <output id="line" tabindex="0" aria-label="Position line"></output>
+  </div>
   <label class="zoom" for="zoom">Zoom<input type="range" id="zoom" min="0" max="100" value="0" step="0.5" disabled></label>
   <div class="row">
-    <button id="land" aria-pressed="true" disabled>Landscape</button><button id="port" aria-pressed="false" disabled>Portrait</button>
+    <button id="land" aria-pressed="false" disabled>Landscape</button><button id="port" aria-pressed="true" disabled>Portrait</button>
     <button id="col" aria-pressed="true" disabled>Colour</button><button id="bw" aria-pressed="false" disabled>Black and white</button>
     <button id="turn" disabled>Rotate photo</button><button id="centre" disabled>Start again</button>
   </div>
-  <p class="note">Black and white is only a preview. Your photo always saves in full colour.</p>
+  <div class="ref">
+    <button id="save" disabled>Save reference image</button>
+    <p class="note">For reference only, not for printing. It shows how the crop should look, always in colour.</p>
+  </div>
   <div class="about">
     <h2>What is this?</h2>
-    <p>PreviewMyLithophane is a tool to preview your photo in a 140 × 104 mm lithophane box, then save a cropped image that’s ready to upload to a lithophane maker site.</p>
+    <p>PreviewMyLithophane is a tool to preview your photo in a 140 × 104 mm lithophane box, choose which part gets printed, and copy its position. Send the original photo and the position line to whoever is making your lithophane.</p>
   </div>
 </section>
 </main>
 <dialog id="sheet" aria-labelledby="sh">
-  <h2 id="sh">Your cropped photo is ready</h2>
-  <p>On a phone or tablet, press and hold the picture, then choose Save to Photos or Download image. On a computer, right-click it and choose Save image.</p>
-  <img id="out" alt="Your cropped photo">
+  <h2 id="sh">Your reference image is ready</h2>
+  <p>For reference only, not for printing. To get it printed, send your original photo and the position line.</p>
+  <p>To save this image on a phone or tablet, press and hold the picture, then choose Save to Photos or Download image. On a computer, right-click it and choose Save image.</p>
+  <img id="out" alt="Your cropped photo, for reference">
   <div class="acts"><button id="share" class="hot" hidden>Save or share</button><button id="shut">Close</button></div>
 </dialog>
 <script>
@@ -107,14 +118,14 @@ dialog button{width:100%}.acts{display:grid;gap:10px}
 // picture 140 x 104 mm, 144 x 108 mm with its margin, printed frame 162 x 126 mm.
 // That leaves 11 mm of frame on every side of the picture.
 const SIZE = {long: 140, short: 104}, EDGE = 11;
-const MIN_DETAIL = 5;    // photo pixels per printed mm that every crop must have, so prints never look soft
+const MAX_ZOOM = 10;
 // Saved files copy the photo's own pixels at full size. Only if the device can't make a picture that big
 // are these smaller limits tried, largest first (the last is what older iPhones and iPads allow).
 const MAX_PIXELS = [Infinity, 8192 * 8192, 25e6, 4096 * 4096];
 
 const $ = id => document.getElementById(id);
 const view = $('view'), ctx = view.getContext('2d'), ghost = $('ghost'), gtx = ghost.getContext('2d'), stage = $('stage');
-let portrait = false, bw = false;
+let portrait = true, bw = false;
 let full = null, small = null, name = '', mine = false, wide = false, lossless = false;   // full-size picture, and a light copy for smooth dragging
 let rot = 0, zoom = 1, x = 0, y = 0;                       // x, y: picture centre from frame centre, in frame widths
 let loadId = 0;
@@ -128,22 +139,34 @@ function fit(iw, ih) {
   const s = Math.max(1 / rw, ar / rh) * zoom;
   return {s, rw: rw * s, rh: rh * s, ar};
 }
-// Zoom 1 is the smallest size that fills the box. Nothing below it is ever kept or saved.
-function maxZoom() {
-  const f = mm(), z = zoom; zoom = 1;
-  const across = 1 / fit(full.width, full.height).s; zoom = z;
-  return Math.max(1, across / (f.w * MIN_DETAIL));
+// ---- The position line -----------------------------------------------------
+// Agreed with the GenerateMyLithophane maker, so don't change one without the other.
+// X, Y: the point of the upright photo (before Turn) at the centre of the picture area, in % of its width and height.
+// Zoom: 1 just covers the area. Turn: degrees clockwise. The page always rests on these rounded numbers.
+let pos = {X: 50, Y: 50};
+const TURN = [[1, 0], [0, 1], [-1, 0], [0, -1]];   // cos, sin
+const round3 = n => Math.round(n * 1000) / 1000;
+// From the drawing (x, y) to the photo point at the centre
+function toPos() {
+  const s = fit(full.width, full.height).s, [cos, sin] = TURN[rot];
+  return {X: 50 - (x * cos + y * sin) / s / full.width * 100, Y: 50 - (y * cos - x * sin) / s / full.height * 100};
 }
-// Does the photo have enough pixels to print well in this shape, fully zoomed out?
-function bigEnough(w, h) {
-  const [a, b] = rot % 2 ? [full.height, full.width] : [full.width, full.height];
-  return a >= w * MIN_DETAIL && b >= h * MIN_DETAIL;
+function fromPos({X, Y}) {
+  const s = fit(full.width, full.height).s, [cos, sin] = TURN[rot];
+  const u = (50 - X) / 100 * full.width * s, v = (50 - Y) / 100 * full.height * s;
+  x = u * cos - v * sin; y = u * sin + v * cos;
 }
-const printable = () => { const f = mm(); return bigEnough(f.w, f.h); };
-function clamp() {
-  zoom = Math.min(maxZoom(), Math.max(1, zoom));
-  const p = fit(full.width, full.height), mx = Math.max(0, (p.rw - 1) / 2), my = Math.max(0, (p.rh - p.ar) / 2);
-  x = Math.min(mx, Math.max(-mx, x)); y = Math.min(my, Math.max(-my, y));
+// Keep a point far enough from the photo's edges that the photo always covers the area, rounding inwards
+function limit(p, side, length) {
+  const low = Math.ceil(50 * side / length * 1000 - 1e-6) / 1000;
+  return low >= 50 ? 50 : round3(Math.min(100 - low, Math.max(low, p)));
+}
+function clamp(p = toPos()) {
+  zoom = round3(Math.min(MAX_ZOOM, Math.max(1, zoom)));
+  const f = mm(), k = fit(full.width, full.height).s * f.w, [a, b] = rot % 2 ? [f.h, f.w] : [f.w, f.h];   // k: mm per photo pixel
+  pos = {X: limit(p.X, a, full.width * k), Y: limit(p.Y, b, full.height * k)};
+  fromPos(pos);
+  $('line').textContent = `${portrait ? 'Portrait' : 'Landscape'}, X ${pos.X.toFixed(3)}, Y ${pos.Y.toFixed(3)}, Zoom ${zoom.toFixed(3)}, Turn ${rot * 90}, Photo ${full.width}x${full.height}`;
 }
 function paint(c, W, H, pic) {
   c.setTransform(1, 0, 0, 1, 0, 0);
@@ -152,19 +175,24 @@ function paint(c, W, H, pic) {
 }
 // W: frame width in canvas pixels; ox, oy: where the frame's centre is
 function place(c, W, ox, oy, pic) {
-  const p = fit(pic.width, pic.height);
+  const p = fit(full.width, full.height);
   c.imageSmoothingQuality = 'high';
   c.translate(ox + x * W, oy + y * W);
   c.rotate(rot * Math.PI / 2);
-  const w = pic.width * p.s * W, h = pic.height * p.s * W;
+  const w = full.width * p.s * W, h = full.height * p.s * W;
   c.fillStyle = '#fff'; c.fillRect(-w / 2, -h / 2, w, h);   // see-through PNGs print on white
   c.drawImage(pic, -w / 2, -h / 2, w, h);
 }
 let queued = false;
+let sharp = 0;
 function draw() {
   if (!full || queued) return; queued = true;
   requestAnimationFrame(() => {
     queued = false; paint(ctx, view.width, view.height, small);
+    // Zoomed in past the light copy's detail: redraw from the full photo once things stop moving
+    clearTimeout(sharp);
+    if (fit(full.width, full.height).s * view.width * full.width > small.width && small.width < full.width)
+      sharp = setTimeout(() => { if (!fingers.size && !anim) paint(ctx, view.width, view.height, full); }, 150);
     const v = view.getBoundingClientRect(), s = stage.getBoundingClientRect(), d = ghost.width / s.width;
     gtx.setTransform(1, 0, 0, 1, 0, 0); gtx.clearRect(0, 0, ghost.width, ghost.height);
     place(gtx, v.width * d, (v.left - s.left + v.width / 2) * d, (v.top - s.top + v.height / 2) * d, small);
@@ -185,32 +213,22 @@ function layout() {
   $('dw').textContent = f.w + ' mm'; $('dh').textContent = f.h + ' mm';
   draw();
 }
-function refresh() {
+// Changing the shape or the turn keeps the same point of the photo in the middle
+function refresh(at = pos) {
   if (!full) { layout(); return; }
   stop();
-  clamp(); layout();
+  clamp(at); layout();
   slider();
   press('land', !portrait); press('port', portrait); press('col', !bw); press('bw', bw);
   view.classList.toggle('bw', bw); ghost.classList.toggle('bw', bw);
-  quality();
+  calm();
 }
-function slider() {
-  const m = maxZoom();
-  $('zoom').disabled = m < 1.02;
-  $('zoom').value = m < 1.02 ? 0 : Math.log(Math.max(1, zoom)) / Math.log(m) * 100;
-}
+function slider() { $('zoom').value = Math.log(Math.min(MAX_ZOOM, Math.max(1, zoom))) / Math.log(MAX_ZOOM) * 100; }
 function press(id, on) { $(id).setAttribute('aria-pressed', on); }
 function say(t, bad) { $('msg').textContent = t; $('msg').classList.toggle('bad', !!bad); }
 
 function cropPixels() { return 1 / fit(full.width, full.height).s; }   // photo pixels across the frame
-function quality() {
-  if (!mine) return;
-  const f = mm(), good = printable();
-  $('save').disabled = !good;
-  if (good) say('Your photo stays on your device. Nothing is uploaded.');
-  else if (bigEnough(f.h, f.w)) say(`This photo is too small to print well in ${portrait ? 'portrait' : 'landscape'}. Switch to ${portrait ? 'landscape' : 'portrait'}, or choose a larger photo.`, true);
-  else say('This photo is too small to print well, so it can’t be saved. Please choose a larger one. The original from your camera is best, because photos sent through messaging apps are often shrunk.', true);
-}
+function calm() { if (mine) say('Your photo stays on your device. Nothing is uploaded.'); }
 
 // ---- Moving and zooming ----------------------------------------------------
 // While fingers are down the photo may be pulled past its limits, with resistance;
@@ -222,7 +240,7 @@ function shift(dx, dy) {
 }
 // ax, ay: the point to keep still while zooming, from the frame centre in frame widths
 function scale(z, ax, ay) {
-  const m = maxZoom();
+  const m = MAX_ZOOM;
   if (z < zoom && z < 1 || z > zoom && z > m) z = zoom * Math.sqrt(z / zoom);
   z = Math.min(m * 1.4, Math.max(.45, z));
   const r = z / zoom; x = ax + (x - ax) * r; y = ay + (y - ay) * r; zoom = z;
@@ -232,10 +250,11 @@ function stop() { cancelAnimationFrame(anim); anim = 0; }
 function settle(now) {
   stop();
   const a = {x, y, zoom}; clamp(); const b = {x, y, zoom};
-  slider(); quality();
+  slider(); calm();
+  // Too small a move to see, but the resting numbers are still the rounded ones
   if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.zoom - b.zoom) < .002) { draw(); return; }
-  if (a.zoom > b.zoom * 1.03 && printable()) say('That’s as close as you can zoom and still get a sharp print.');
-  if (a.zoom < .97 && printable()) say('Snapped back to fill the frame, so there are no gaps in the print.');
+  if (a.zoom > b.zoom * 1.03) say('That’s as close as you can zoom.');
+  if (a.zoom < .97) say('Snapped back to fill the frame, so there are no gaps in the print.');
   if (now || matchMedia('(prefers-reduced-motion:reduce)').matches) { draw(); return; }
   const t0 = performance.now(); ({x, y, zoom} = a);
   const step = t => {
@@ -246,9 +265,9 @@ function settle(now) {
   anim = requestAnimationFrame(step);
 }
 function zoomTo(z) {
-  stop(); z = Math.min(maxZoom(), Math.max(1, z));
+  stop(); z = Math.min(MAX_ZOOM, Math.max(1, z));
   const r = z / zoom; x *= r; y *= r; zoom = z;
-  clamp(); draw(); slider(); quality();
+  clamp(); draw(); slider(); calm();
 }
 const at = e => { const b = view.getBoundingClientRect(); return {x: (e.clientX - b.left - b.width / 2) / b.width, y: (e.clientY - b.top - b.height / 2) / b.width}; };
 const fingers = new Map();
@@ -283,14 +302,14 @@ view.addEventListener('keydown', e => {
   else return;
   e.preventDefault();
 });
-$('zoom').addEventListener('input', e => zoomTo(maxZoom() ** (e.target.value / 100)));
+$('zoom').addEventListener('input', e => zoomTo(MAX_ZOOM ** (e.target.value / 100)));
 
-function start() { rot = 0; zoom = 1; x = y = 0; portrait = full.height > full.width; }
-$('land').onclick = () => { portrait = false; refresh(); };
-$('port').onclick = () => { portrait = true; refresh(); };
-$('col').onclick = () => { bw = false; refresh(); };
-$('bw').onclick = () => { bw = true; refresh(); };
-$('turn').onclick = () => { rot = (rot + 1) % 4; [x, y] = [-y, x]; refresh(); };
+function start() { rot = 0; zoom = 1; x = y = 0; portrait = true; pos = {X: 50, Y: 50}; }
+$('land').onclick = () => { stop(); portrait = false; refresh(); };
+$('port').onclick = () => { stop(); portrait = true; refresh(); };
+$('col').onclick = () => { stop(); bw = false; refresh(); };
+$('bw').onclick = () => { stop(); bw = true; refresh(); };
+$('turn').onclick = () => { rot = (rot + 1) % 4; refresh(); };
 $('centre').onclick = () => { start(); refresh(); };
 
 // ---- Opening a photo -------------------------------------------------------
@@ -337,11 +356,11 @@ async function open(file) {
     if (full) URL.revokeObjectURL(full.src);
     full = img; mine = true; wide = p3; lossless = /png|gif|bmp/.test(file.type);
     name = (file.name || '').replace(/\.[^.]*$/, '').replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40);
-    $('empty').hidden = true; for (const b of document.querySelectorAll('.panel button')) b.disabled = false;
+    $('empty').hidden = true; $('zoom').disabled = false; for (const b of document.querySelectorAll('.panel button')) b.disabled = false;
     start(); refresh();
     $('hint').textContent = 'The bright part is what gets printed. Drag to move, pinch to zoom.';
     $('pick').textContent = 'Change photo'; $('pick').classList.remove('hot', 'big'); $('pick').style.minHeight = '54px';
-    $('save').hidden = false; $('main').style.gridTemplateColumns = '';
+    $('copy').hidden = $('send').hidden = false; $('main').style.gridTemplateColumns = '';
   } catch {
     URL.revokeObjectURL(url);
     if (id === loadId) say('This browser can’t open that file. Try a JPEG or PNG. iPhone HEIC photos open on an iPhone, iPad or Mac.', true);
@@ -353,20 +372,34 @@ addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classLi
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); open(e.dataTransfer.files[0]); });
 addEventListener('paste', e => open([...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'))));
 
-// ---- Saving ----------------------------------------------------------------
+// ---- Copying the position line ---------------------------------------------
+let copied = 0;
+$('copy').onclick = async () => {
+  settle(true);
+  const line = $('line').textContent;
+  let done = false;
+  try { await navigator.clipboard.writeText(line); done = true; } catch {}
+  getSelection().selectAllChildren($('line'));
+  if (!done) try { done = document.execCommand('copy'); } catch {}   // for pages served without https
+  if (done) { getSelection().removeAllRanges(); say('Position copied. Send it with your original photo, as a file.'); }
+  else say('Copying didn’t work here. The line is selected, so copy it by hand.', true);
+  clearTimeout(copied); $('copy').textContent = done ? 'Copied' : 'Copy position';
+  copied = setTimeout(() => $('copy').textContent = 'Copy position', 2000);
+};
+
+// ---- Saving the reference image ----------------------------------------------------------------
 // Copies the crop out of the original photo, pixel for pixel. PNGs come back as PNGs, with nothing lost. Other photos
 // come back as JPEGs at the highest quality: a PNG would be two to three times the size for no visible gain.
 // Always in colour: black and white is only a preview, because the lithophane maker does its own conversion.
 async function crop() {
   settle(true);   // never save a photo that doesn't fill the box
-  if (!printable()) throw new Error('too small');
   const f = mm();
   const iw = full.width, ih = full.height, [rw, rh] = rot % 2 ? [ih, iw] : [iw, ih];
-  const across = cropPixels(), W = Math.min(rw, Math.round(across)), H = Math.min(rh, Math.round(across * f.h / f.w));
+  const across = cropPixels(), W = Math.min(rw, Math.max(1, Math.round(across))), H = Math.min(rh, Math.max(1, Math.round(across * f.h / f.w)));
   // Whole-pixel position of the box on the turned photo
   const left = Math.min(rw - W, Math.max(0, Math.round(rw / 2 - x * across - W / 2)));
   const top = Math.min(rh - H, Math.max(0, Math.round(rh / 2 - y * across - H / 2)));
-  const [cos, sin] = [[1, 0], [0, 1], [-1, 0], [0, -1]][rot];
+  const [cos, sin] = TURN[rot];
   const type = lossless ? 'image/png' : 'image/jpeg';
   for (const most of MAX_PIXELS) {
     const k = Math.min(1, Math.sqrt(most / (W * H)));
@@ -379,7 +412,7 @@ async function crop() {
       cc.drawImage(full, -iw / 2, -ih / 2);
       if (cc.getImageData(c.width - 1, c.height - 1, 1, 1).data[3] !== 255) continue;   // too big for this device
       const blob = await new Promise(r => c.toBlob(r, type, 1));
-      if (blob) return {blob, filename: `${name || 'photo'}-lithophane-${f.w}x${f.h}mm.${lossless ? 'png' : 'jpg'}`};
+      if (blob) return {blob, filename: `${name || 'photo'}-reference-only.${lossless ? 'png' : 'jpg'}`};
     } catch {} finally { c.width = c.height = 0; }
   }
   throw new Error('no image');
@@ -421,7 +454,7 @@ $('save').onclick = async () => {
     say('Saved to your downloads as ' + filename);
   } catch {
     say('That didn’t save. Close other tabs or apps, then try again.', true);
-  } finally { b.disabled = !printable(); b.textContent = 'Save photo'; }
+  } finally { b.disabled = false; b.textContent = 'Save reference image'; }
 };
 
 // ---- Start with an empty box ----------------------------------------------
